@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FireWatch AI (SIH26162) — Industrial Fire & Thermal Source Classifier</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <!-- Primary CDN (Cloudflare) with jsDelivr fallback (avoids unpkg timeouts) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+          onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon">🛰️</div>
+        <div>
+          <h1>FireWatch AI — SIH26162</h1>
+          <p>NASA FIRMS Satellite Thermal Detection + OSM KD-Tree Proximity + ML Classification</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="nav-pill" id="toggle-guide-btn">📖 How to Use</button>
+        <button class="nav-pill" id="open-firms-modal">🛰️ FIRMS: <span id="nav-firms-mode">Checking...</span></button>
+        <span class="badge badge-INFO" id="map-mode-badge">Map: Loading...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="guide-card" id="guide-card">
+      <div class="card-head" style="margin-bottom:4px;">
+        <strong style="color:#fdba74; font-size:0.93rem;">📖 How to Use FireWatch AI (4-Step Demo Guide)</strong>
+        <button class="btn btn-secondary btn-sm" id="hide-guide-btn">Hide ✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-step"><strong>1. False-Alarm Suppression</strong>Click <em>⚡ Test: Chemical Fire</em> vs <em>🏭 Test: Steel Furnace</em> to show how ML separates sudden spikes from 25-day persistent industrial heat.</div>
+        <div class="guide-step"><strong>2. Resilient Multi-Layer GIS Map</strong>Switch between Street (OSM), Satellite (Esri), Dark (CARTO), or the built-in <em>Offline India Geo-Canvas</em> (auto-activates if tiles are blocked).</div>
+        <div class="guide-step"><strong>3. Batch CSV or Live NASA FIRMS</strong>Upload <code>sample_data/sample_nasa_firms.csv</code> offline—or add a free NASA FIRMS <code>MAP_KEY</code> in the top bar to fetch live VIIRS hotspots.</div>
+        <div class="guide-step"><strong>4. Dispatch & Acknowledge Queue</strong>Filter detections by class, click any row to zoom on the map, and acknowledge critical alerts for district fire dispatch.</div>
+      </div>
+    </section>
+
+    <div class="metrics-strip" id="metrics-strip">Loading ML & KD-Tree metrics...</div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Critical Industrial Fires</div><div class="kpi-val" style="color:#ef4444;" id="k-crit">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Persistent Thermal Sources</div><div class="kpi-val" style="color:#38bdf8;" id="k-pers">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Agri / Forest Fires</div><div class="kpi-val" style="color:#f59e0b;" id="k-agri">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Low-Confidence Noise</div><div class="kpi-val" style="color:#94a3b8;" id="k-noise">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">OSM Industrial Sites</div><div class="kpi-val" style="color:#22c55e;" id="k-fac">14</div></div>
+    </section>
+
+    <div class="main-grid">
+      <div>
+        <section class="card">
+          <div class="card-head"><h2 class="card-title">🔥 Classify Thermal Hotspot</h2></div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="preset-fire">⚡ Test: Chemical Fire</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="preset-steel">🏭 Test: Steel Furnace</button>
+          </div>
+          <form id="classify-form">
+            <div class="two-col">
+              <div class="field"><label>Latitude</label><input type="number" id="c-lat" value="17.5315" step="0.0001" required /></div>
+              <div class="field"><label>Longitude</label><input type="number" id="c-lng" value="78.1880" step="0.0001" required /></div>
+            </div>
+            <div class="two-col">
+              <div class="field"><label>FRP (MW)</label><input type="number" id="c-frp" value="155" step="0.5" required /></div>
+              <div class="field"><label>Brightness (K)</label><input type="number" id="c-bright" value="388" step="0.5" required /></div>
+            </div>
+            <div class="two-col">
+              <div class="field"><label>Confidence (%)</label><input type="number" id="c-conf" value="94" min="0" max="100" required /></div>
+              <div class="field"><label>Persistence (Days)</label><input type="number" id="c-pers" value="0.5" min="0" max="365" step="0.5" required /></div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">🛰️ Classify & Map Hotspot</button>
+            <div id="c-out"></div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">📂 NASA FIRMS Ingestion (CSV or Live API)</h2>
+          <p style="font-size:0.79rem; color:var(--muted); margin-bottom:10px;">Upload <code>sample_data/sample_nasa_firms.csv</code> offline, or click <strong>Fetch Live VIIRS (India)</strong> if your NASA MAP_KEY is configured.</p>
+          <form id="csv-form" style="margin-bottom:10px;">
+            <div class="field"><input type="file" id="csv-file" accept=".csv" required /></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Upload & Classify FIRMS CSV</button>
+          </form>
+          <button type="button" class="btn btn-accent" style="width:100%;" id="fetch-live-btn">📡 Fetch Live NASA FIRMS (India 24h)</button>
+          <div id="csv-out"></div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">🗺️ India Industrial Thermal Surveillance Map</h2>
+            <div class="btn-row">
+              <select id="map-layer-select" style="width:185px;">
+                <option value="osm">Street Map (OSM)</option>
+                <option value="satellite">Satellite (Esri Imagery)</option>
+                <option value="dark">Dark Tactical (CARTO)</option>
+                <option value="offline">Offline Geo-Canvas (Built-in)</option>
+              </select>
+              <select id="filter-cls" style="width:210px;">
+                <option value="">All Detections</option>
+                <option value="CRITICAL_INDUSTRIAL_FIRE">Critical Industrial Fires</option>
+                <option value="PERSISTENT_THERMAL_SOURCE">Persistent Thermal Sources</option>
+                <option value="AGRICULTURAL_OR_FOREST_FIRE">Agri / Forest Fires</option>
+                <option value="LOW_CONFIDENCE_NOISE">Low-Confidence Noise</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="map-shell">
+            <div id="gis-map"></div>
+            <div id="offline-map-wrap">
+              <canvas id="offline-canvas"></canvas>
+              <div id="offline-tooltip">Offline India Geo-Canvas active — Click or hover over any hotspot or green OSM industrial site to inspect details.</div>
+            </div>
+          </div>
+
+          <div class="map-legend">
+            <span><span class="dot" style="background:#ef4444;"></span>Critical Industrial Fire</span>
+            <span><span class="dot" style="background:#38bdf8;"></span>Persistent Thermal (Suppressed)</span>
+            <span><span class="dot" style="background:#f59e0b;"></span>Agri/Forest Fire</span>
+            <span><span class="dot" style="background:#94a3b8;"></span>Low-Conf Noise</span>
+            <span><span class="dot" style="background:#22c55e;"></span>OSM Industrial Plant (3.5 km zone)</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">🚨 Classified Thermal Detections & Dispatch Queue</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="reset-demo-btn">Reset Demo Data</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>#</th><th>Classification</th><th>FRP / Persist</th><th>Nearest OSM Facility</th><th>Action</th></tr></thead>
+              <tbody id="hotspots-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- NASA FIRMS MAP_KEY Modal -->
+  <div class="modal-backdrop" id="firms-modal">
+    <div class="modal-card">
+      <div class="card-head">
+        <h3 class="card-title">🛰️ NASA FIRMS Live API Settings</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="close-firms-modal">✕</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
+        Paste a free NASA FIRMS <code>MAP_KEY</code> (from <em>firms.modaps.eosdis.nasa.gov/api/area/</em>) to pull real-time VIIRS satellite hotspots—or leave blank for 100% offline CSV demo mode.
+      </p>
+      <form id="firms-config-form">
+        <div class="field"><label>NASA FIRMS MAP_KEY</label><input type="password" id="cfg-firms-key" placeholder="Enter 32-char MAP_KEY (optional)" /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save FIRMS Config</button>
+        <div id="firms-cfg-out"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

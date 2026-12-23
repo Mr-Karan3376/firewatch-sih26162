@@ -1,0 +1,15 @@
+id,name,type,state,lat,lng,hazard_tier,expected_thermal
+osm_01,NTPC Ramagundam Super Thermal Power,power_plant,Telangana,18.7557,79.4552,HIGH,1
+osm_02,Singareni Thermal & Coal Belt (Mancherial),power_plant,Telangana,18.8714,79.4443,HIGH,1
+osm_03,Pashamylaram Chemical & Pharma Park,chemical_plant,Telangana,17.5305,78.1872,CRITICAL,0
+osm_04,Jeedimetla IDA Industrial Estate,manufacturing,Telangana,17.515,78.445,HIGH,0
+osm_05,Jamnagar Petroleum Refinery Complex,refinery,Gujarat,22.3686,69.8588,CRITICAL,1
+osm_06,Ankleshwar GIDC Chemical Corridor,chemical_plant,Gujarat,21.6264,73.0152,CRITICAL,0
+osm_07,Rourkela Steel Plant (SAIL),steel_plant,Odisha,22.2255,84.8644,HIGH,1
+osm_08,Jamshedpur Integrated Steel Works,steel_plant,Jharkhand,22.7925,86.2029,HIGH,1
+osm_09,Navi Mumbai MIDC Petrochemical Hub,chemical_plant,Maharashtra,19.0948,73.0252,CRITICAL,0
+osm_10,Visakhapatnam HPCL Refinery & Port,refinery,Andhra Pradesh,17.6868,83.2185,CRITICAL,1
+osm_11,Nalgonda Cement Kiln Cluster,cement_kiln,Telangana,16.824,79.685,MEDIUM,1
+osm_12,Panipat Oil Refinery & Petrochem,refinery,Haryana,29.4682,76.8758,CRITICAL,1
+osm_13,Bhilai Steel Plant (SAIL),steel_plant,Chhattisgarh,21.1938,81.3509,HIGH,1
+osm_14,Kochi BPCL Ambalamugal Refinery,refinery,Kerala,9.9756,76.3827,CRITICAL,1

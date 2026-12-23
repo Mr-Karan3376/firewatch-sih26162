@@ -1,0 +1,6 @@
+latitude,longitude,bright_ti4,frp,confidence,persistence_days,daynight,satellite
+17.5160,78.4460,382.5,142.0,h,0.5,N,VIIRS-SNPP
+18.8720,79.4450,339.0,44.0,n,21,D,VIIRS-NOAA20
+17.6880,83.2190,342.0,51.0,h,26,N,VIIRS-SNPP
+16.1500,78.9000,355.0,68.0,h,1,D,VIIRS-SNPP
+17.2000,79.1000,304.0,5.2,l,0,D,MODIS-Terra
